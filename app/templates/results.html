@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Результаты — QG SA{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="results-head">
+    <h1>Дистрибутив {{ ticker }} · {{ version }}</h1>
+    <a class="btn btn-ghost" href="/">← Новый поиск</a>
+  </div>
+  <p class="muted">Найдено тикетов: <strong>{{ total }}</strong> в проектах {{ projects | join(', ') }}.</p>
+  <details class="jql">
+    <summary>JQL-запрос</summary>
+    <code>{{ jql }}</code>
+  </details>
+
+  {% if issues %}
+  <div class="table-wrap">
+    <table class="tickets">
+      <thead>
+        <tr>
+          <th>Ключ</th>
+          <th>Проект</th>
+          <th>Тип</th>
+          <th>Тема</th>
+          <th>Статус</th>
+          <th>Приоритет</th>
+          <th>Исполнитель</th>
+          <th>Fix Version</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for i in issues %}
+        <tr>
+          <td><a href="{{ i.url }}" target="_blank" rel="noopener">{{ i.key }}</a></td>
+          <td>{{ i.project }}</td>
+          <td>{{ i.type }}</td>
+          <td class="summary">{{ i.summary }}</td>
+          <td><span class="badge">{{ i.status }}</span></td>
+          <td>{{ i.priority or '—' }}</td>
+          <td>{{ i.assignee }}</td>
+          <td>{{ i.fix_versions | join(', ') if i.fix_versions else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="alert alert-info">Тикеты для этого дистрибутива не найдены.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+# QG SA — Distributive Tickets
+
+Веб-приложение на FastAPI: вход через Keycloak (OIDC), поиск тикетов
+дистрибутива (тикер приложения + версия) в двух пространствах Jira — **STS** и **AppSec**.
+
+## Как это работает
+
+1. Пользователь входит через Keycloak (Authorization Code flow, client id + secret).
+2. Вводит тикер приложения и версию.
+3. Бэкенд строит JQL и обращается к Jira REST API по всем проектам сразу.
+4. Возвращается таблица найденных тикетов со ссылками в Jira.
+
+По умолчанию дистрибутив определяется так:
+
+```
+project in (STS, AppSec) AND labels = "<тикер>" AND fixVersion = "<версия>" ORDER BY created DESC
+```
+
+JQL настраивается через `JIRA_JQL_TEMPLATE` в `.env` (плейсхолдеры `{projects}`, `{ticker}`, `{version}`).
+
+## Установка
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # заполните значения
+```
+
+## Настройка Keycloak
+
+Создайте confidential-клиент в вашем realm:
+- Client authentication: **On**
+- Valid redirect URIs: `http://localhost:8000/auth/callback`
+- Valid post logout redirect URIs: `http://localhost:8000/`
+- Скопируйте Client ID и Client Secret в `.env`.
+
+## Настройка Jira
+
+- `JIRA_AUTH_TYPE=bearer` — для Jira Data Center/Server (Personal Access Token).
+- `JIRA_AUTH_TYPE=basic` — для Jira Cloud (`JIRA_EMAIL` + API token), `JIRA_API_VERSION=3`.
+
+## Запуск
+
+```bash
+python run.py
+# или
+uvicorn app.main:app --reload
+```
+
+Откройте http://localhost:8000
+
+## Структура
+
+```
+app/
+  main.py          # роуты FastAPI
+  config.py        # настройки (pydantic-settings)
+  auth.py          # OIDC / Keycloak
+  jira_client.py   # обращение к Jira + построение JQL
+  templates/       # Jinja2-шаблоны
+  static/          # CSS
+```

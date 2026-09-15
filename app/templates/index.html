@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Поиск дистрибутива — QG SA{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Тикеты дистрибутива</h1>
+  <p class="muted">Введите тикер приложения и версию. Ищем в проектах:
+    <strong>{{ projects | join(', ') }}</strong>.</p>
+
+  {% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+  {% endif %}
+
+  <form class="form" method="post" action="/search">
+    <div class="field">
+      <label for="ticker">Тикер приложения</label>
+      <input id="ticker" name="ticker" type="text" required
+             placeholder="например, MYAPP" value="{{ ticker or '' }}">
+    </div>
+    <div class="field">
+      <label for="version">Версия</label>
+      <input id="version" name="version" type="text" required
+             placeholder="например, 1.2.3" value="{{ version or '' }}">
+    </div>
+    <button class="btn btn-primary" type="submit">Найти тикеты</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Ошибка — QG SA{% endblock %}
+{% block content %}
+<div class="card centered">
+  <h1>Что-то пошло не так</h1>
+  <div class="alert alert-error">{{ message }}</div>
+  <a class="btn btn-primary" href="/">На главную</a>
+</div>
+{% endblock %}
