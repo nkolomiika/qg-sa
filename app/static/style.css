@@ -66,3 +66,8 @@ table.tickets td.summary { min-width: 240px; }
   background: var(--accent); color: #3730a3; font-size: 12px; font-weight: 600;
 }
 .footer { max-width: 1080px; margin: 24px auto; padding: 0 20px; color: var(--muted); font-size: 13px; }
+
+.testbar {
+  background: #b45309; color: #fff; text-align: center;
+  padding: 8px 16px; font-size: 13px; font-weight: 600;
+}

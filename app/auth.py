@@ -19,9 +19,22 @@ oauth.register(
 
 SESSION_USER_KEY = "user"
 
+# Фиктивный пользователь для режима MODE=TEST (авторизация отключена).
+TEST_USER = {
+    "sub": "test-user",
+    "name": "TEST MODE (без Keycloak)",
+    "email": "test@local",
+}
+
 
 def get_current_user(request: Request):
-    """Возвращает данные пользователя из сессии или None."""
+    """Возвращает данные пользователя из сессии или None.
+
+    В режиме MODE=TEST авторизация Keycloak отключена: всегда возвращается
+    тестовый пользователь, чтобы можно было проверять работу с Jira.
+    """
+    if settings.is_test_mode:
+        return request.session.get(SESSION_USER_KEY) or TEST_USER
     return request.session.get(SESSION_USER_KEY)
 
 

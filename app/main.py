@@ -8,7 +8,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.status import HTTP_303_SEE_OTHER
 
-from .auth import SESSION_USER_KEY, get_current_user, login_redirect, oauth
+from .auth import SESSION_USER_KEY, TEST_USER, get_current_user, login_redirect, oauth
 from .config import get_settings
 from .jira_client import JiraError, search_distributive_issues
 
@@ -20,12 +20,24 @@ app.add_middleware(SessionMiddleware, secret_key=settings.app_secret_key)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 templates = Jinja2Templates(directory="app/templates")
+# Доступно во всех шаблонах: показываем баннер в TEST-режиме.
+templates.env.globals["test_mode"] = settings.is_test_mode
+
+if settings.is_test_mode:
+    logger.warning(
+        "MODE=TEST: авторизация Keycloak ОТКЛЮЧЕНА. Не используйте в проде."
+    )
 
 
 # ---------- Auth routes ----------
 
 @app.get("/login")
 async def login(request: Request):
+    # В TEST-режиме Keycloak не задействуем — сразу логиним тестового пользователя.
+    if settings.is_test_mode:
+        request.session[SESSION_USER_KEY] = TEST_USER
+        next_url = request.session.pop("next", None) or "/"
+        return RedirectResponse(url=next_url, status_code=HTTP_303_SEE_OTHER)
     redirect_uri = f"{settings.app_base_url.rstrip('/')}/auth/callback"
     return await oauth.keycloak.authorize_redirect(request, redirect_uri)
 
@@ -56,6 +68,9 @@ async def auth_callback(request: Request):
 async def logout(request: Request):
     request.session.pop(SESSION_USER_KEY, None)
     request.session.clear()
+    # В TEST-режиме нет сессии Keycloak — просто возвращаемся на главную.
+    if settings.is_test_mode:
+        return RedirectResponse(url="/", status_code=HTTP_303_SEE_OTHER)
     # Завершаем сессию и в Keycloak
     metadata = await oauth.keycloak.load_server_metadata()
     end_session = metadata.get("end_session_endpoint")

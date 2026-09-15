@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     )
 
     # App
+    # TEST -> авторизация Keycloak отключена (для локального тестирования Jira),
+    # PROD -> обязательный вход через Keycloak.
+    mode: str = "PROD"
     app_secret_key: str = "dev-insecure-secret-change-me"
     app_host: str = "0.0.0.0"
     app_port: int = 8000
@@ -34,6 +37,10 @@ class Settings(BaseSettings):
         'project in ({projects}) AND labels = "{ticker}" '
         'AND fixVersion = "{version}" ORDER BY created DESC'
     )
+
+    @property
+    def is_test_mode(self) -> bool:
+        return self.mode.strip().upper() == "TEST"
 
     @property
     def projects_list(self) -> List[str]:

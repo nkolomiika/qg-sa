@@ -16,6 +16,9 @@
       {% endif %}
     </div>
   </header>
+  {% if test_mode %}
+  <div class="testbar">⚠ TEST MODE — авторизация Keycloak отключена</div>
+  {% endif %}
   <main class="container">
     {% block content %}{% endblock %}
   </main>
