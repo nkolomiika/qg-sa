@@ -1,0 +1,20 @@
+services:
+  qg-sa:
+    build: .
+    image: qg-sa:latest
+    container_name: qg-sa
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    env_file:
+      - .env
+    environment:
+      # порт внутри контейнера фиксируем, наружу мапится через ports
+      APP_HOST: "0.0.0.0"
+      APP_PORT: "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://localhost:8000/healthz').status==200 else sys.exit(1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

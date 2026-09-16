@@ -57,6 +57,26 @@ uvicorn app.main:app --reload
 
 Откройте http://localhost:8000
 
+## Запуск в Docker
+
+```bash
+cp .env.example .env   # заполните значения (для проверки достаточно MODE=TEST + секция Jira)
+
+# вариант 1: docker compose (рекомендуется)
+docker compose up --build
+
+# вариант 2: чистый docker
+docker build -t qg-sa:latest .
+docker run --rm -p 8000:8000 --env-file .env qg-sa:latest
+```
+
+Приложение будет доступно на http://localhost:8000. Порт наружу меняется
+переменной `APP_PORT` в `.env`. Проверка живости — `GET /healthz` (используется
+в healthcheck контейнера).
+
+При `MODE=PROD` в Keycloak укажите redirect URI под тот адрес, по которому
+открываете приложение (для локали — `http://localhost:8000/auth/callback`).
+
 ## Структура
 
 ```
