@@ -40,5 +40,7 @@ def get_current_user(request: Request):
 
 def login_redirect(request: Request) -> RedirectResponse:
     """Редирект неаутентифицированного пользователя на страницу входа."""
-    request.session["next"] = str(request.url)
-    return RedirectResponse(url="/login", status_code=HTTP_303_SEE_OTHER)
+    # Адрес возврата — путь с префиксом, а не внутренний URL за прокси
+    query = f"?{request.url.query}" if request.url.query else ""
+    request.session["next"] = f"{settings.base_path}{request.url.path}{query}"
+    return RedirectResponse(url=f"{settings.base_path}/login", status_code=HTTP_303_SEE_OTHER)

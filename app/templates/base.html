@@ -1,29 +1,52 @@
+{% from "_account_macros.html" import avatar with context %}
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="{{ prefs.language }}" data-theme="{{ prefs.theme }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}QG SA{% endblock %}</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ base }}/static/style.css?v={{ asset_version }}">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <header class="topbar">
-    <a class="brand" href="/">QG&nbsp;SA · Distributive Tickets</a>
-    <div class="user-area">
-      {% if user %}
-        <span class="user">{{ user.name or user.email }}</span>
-        <a class="btn btn-ghost" href="/logout">Выйти</a>
-      {% endif %}
+    <a class="brand" href="{{ base }}/">{{ app_name }}</a>
+    {% if user %}
+    <div class="user-menu" data-user-menu>
+      <button class="user-trigger" type="button" aria-label="{{ t('Настройки профиля') }}" aria-controls="profile-dropdown" aria-expanded="false" data-user-toggle>
+        {{ avatar() }}
+        <svg class="chev-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div id="profile-dropdown" class="user-dropdown" data-user-dropdown hidden>
+        <div class="user-dropdown-head">
+          {{ avatar('avatar-lg') }}
+          <div class="user-dropdown-name">{{ user.name or user.email }}</div>
+          {% if user.email %}<div class="user-dropdown-email mono">{{ user.email }}</div>{% endif %}
+        </div>
+        <nav class="user-dropdown-actions" aria-label="{{ t('Профиль') }}">
+          <a class="user-dropdown-item" href="{{ base }}/profile">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>{{ t('Профиль') }}
+          </a>
+          <hr>
+          <a class="user-dropdown-item danger" href="{{ base }}/logout">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>{{ t('Выйти') }}
+          </a>
+        </nav>
+      </div>
     </div>
+    {% endif %}
   </header>
-  {% if test_mode %}
-  <div class="testbar">⚠ TEST MODE — авторизация Keycloak отключена</div>
-  {% endif %}
-  <main class="container">
+
+  <main class="content">
     {% block content %}{% endblock %}
   </main>
-  <footer class="footer">
-    <span>Поиск по проектам: {{ (projects or []) | join(', ') }}</span>
-  </footer>
+
+  <footer class="footer">{{ app_footer }}</footer>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script>window.BASE = {{ base | tojson }};</script>
+  {% if flash %}
+  <script>window.__flash = {{ flash | tojson }};</script>
+  {% endif %}
+  <script src="{{ base }}/static/app.js?v={{ asset_version }}"></script>
 </body>
 </html>

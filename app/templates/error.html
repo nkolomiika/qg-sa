@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Ошибка — QG SA{% endblock %}
+{% block body_class %}auth{% endblock %}
 {% block content %}
-<div class="card centered">
-  <h1>Что-то пошло не так</h1>
-  <div class="alert alert-error">{{ message }}</div>
-  <a class="btn btn-primary" href="/">На главную</a>
+<div class="auth-wrap">
+  <section class="card auth-card">
+    <h1>Не получилось</h1>
+    <p class="muted">{{ message }}</p>
+    <a class="btn btn-primary btn-block" href="{{ base }}/">На главную</a>
+  </section>
 </div>
 {% endblock %}

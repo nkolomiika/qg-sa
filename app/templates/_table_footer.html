@@ -1,0 +1,6 @@
+<div class="tasks-pagination">
+  {% if pager.next_url %}
+    <a class="table-button" href="{{ pager.next_url }}" data-load-more>{{ t('Показать ещё') }} {{ pager.more }}</a>
+  {% endif %}
+  <span class="tasks-pagination-count" role="status" tabindex="-1">{{ t('Показано') }} {{ pager.shown }} {{ t('из') }} {{ pager.total }}</span>
+</div>

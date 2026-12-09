@@ -1,50 +1,114 @@
 {% extends "base.html" %}
-{% block title %}Результаты — QG SA{% endblock %}
+{% block title %}{{ version }} — {{ app_name }}{% endblock %}
 {% block content %}
-<div class="card">
-  <div class="results-head">
-    <h1>Дистрибутив {{ ticker }} · {{ version }}</h1>
-    <a class="btn btn-ghost" href="/">← Новый поиск</a>
+<div class="page-head">
+  <div class="page-title">
+    <h1>{{ t('Поиск тикетов QG SA') }}</h1>
+    {% if total %}<span class="pill pill-count">{{ t('Всего') }} <b>{{ total }}</b></span>{% endif %}
   </div>
-  <p class="muted">Найдено тикетов: <strong>{{ total }}</strong> в проектах {{ projects | join(', ') }}.</p>
-  <details class="jql">
-    <summary>JQL-запрос</summary>
-    <code>{{ jql }}</code>
-  </details>
-
-  {% if issues %}
-  <div class="table-wrap">
-    <table class="tickets">
-      <thead>
-        <tr>
-          <th>Ключ</th>
-          <th>Проект</th>
-          <th>Тип</th>
-          <th>Тема</th>
-          <th>Статус</th>
-          <th>Приоритет</th>
-          <th>Исполнитель</th>
-          <th>Fix Version</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for i in issues %}
-        <tr>
-          <td><a href="{{ i.url }}" target="_blank" rel="noopener">{{ i.key }}</a></td>
-          <td>{{ i.project }}</td>
-          <td>{{ i.type }}</td>
-          <td class="summary">{{ i.summary }}</td>
-          <td><span class="badge">{{ i.status }}</span></td>
-          <td>{{ i.priority or '—' }}</td>
-          <td>{{ i.assignee }}</td>
-          <td>{{ i.fix_versions | join(', ') if i.fix_versions else '—' }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-    <div class="alert alert-info">Тикеты для этого дистрибутива не найдены.</div>
-  {% endif %}
 </div>
+
+<section class="card card-pad card-search">
+  {% include "_search_form.html" %}
+</section>
+
+{% if verdict %}
+<script>window.__verdict = {{ {"blocked": verdict.blocked, "title": t("Quality Gate не пройден" if verdict.blocked else "Quality Gate пройден"), "reason": t(verdict.reason)} | tojson }};</script>
+{% endif %}
+
+{% macro status_dot(kind) -%}
+<span class="dot dot-{{ kind }}" aria-hidden="true"></span>
+{%- endmacro %}
+
+{% macro release_tags(issue) -%}
+{% if issue.product_codes or issue.affects_versions %}
+<div class="summary-meta">
+  {% for code in issue.product_codes | unique(case_sensitive=true) %}
+  <span class="tag mono">{{ code }}</span>
+  {% endfor %}
+  {% for version in issue.affects_versions %}<span class="tag mono">{{ version }}</span>{% endfor %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+<section class="card card-table" data-paged-table>
+{% if issues %}
+<div class="table-scroll">
+  <table class="tickets qg-table" data-table>
+    <thead>
+      <tr>
+        <th class="col-toggle" aria-label="{{ t('Задачи STS') }}"></th>
+        <th class="col-key" data-sort>{{ t('Тикет') }}</th>
+        <th class="col-summary" data-sort>{{ t('Заголовок') }}</th>
+        <th class="col-status" data-sort>{{ t('Статус') }}</th>
+        <th class="col-priority" data-sort>{{ t('Приоритет') }}</th>
+        <th class="col-assignee" data-sort>{{ t('Исполнитель') }}</th>
+        <th class="col-date" data-sort>{{ t('Создан') }}</th>
+        <th class="col-qg" data-sort>{{ t('Статус QG SA') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for i in issues %}
+      {% set sts = i.children or [] %}
+      <tr data-row data-key="{{ i.key }}">
+        <td class="col-toggle">
+          <button class="toggle-btn" type="button" data-toggle aria-expanded="false"
+                  title="{{ t('Задачи STS') }}: {{ sts | length }}" aria-label="{{ t('Показать задачи STS') }} ({{ sts | length }})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
+          </button>
+        </td>
+        <td class="col-key">
+          <a class="key mono" href="{{ i.url }}" target="_blank" rel="noopener">{{ i.key }}</a>
+        </td>
+        <td class="col-summary">
+          <div class="summary-text">{{ i.summary }}</div>
+          {{ release_tags(i) }}
+        </td>
+        <td class="col-status"><span class="badge badge-{{ 'done' if i.closed else i.status_kind }}">{{ i.status or '—' }}</span></td>
+        <td class="col-priority col-nowrap">{{ i.priority or '—' }}</td>
+        <td class="col-assignee col-nowrap" title="{{ i.assignee }}">{{ i.assignee }}</td>
+        <td class="col-date mono" data-value="{{ i.created or '' }}">{{ i.created | date }}</td>
+        <td class="col-qg" data-value="{{ 1 if i.qg.passed else 0 }}" title="{{ t(i.qg.rule) }} · {{ t(i.qg.reason) }}">
+          {% if i.qg.passed %}<span class="badge badge-done">{{ t('Пройден') }}</span>
+          {% else %}<span class="badge badge-critical">{{ t('Не пройден') }}</span>{% endif %}
+        </td>
+      </tr>
+      {% for c in sts %}
+      {# Содержимое ячеек STS обёрнуто в .sts-cell — его высота анимируется при раскрытии #}
+      <tr class="sts-child{% if c.blocking %} row-blocking{% endif %}" data-parent="{{ i.key }}" hidden>
+        <td class="col-toggle"><div class="sts-cell">{{ status_dot('blocking' if c.blocking else c.status_kind) }}</div></td>
+        <td class="col-key"><div class="sts-cell">
+          <a class="key mono" href="{{ c.url }}" target="_blank" rel="noopener">{{ c.key }}</a>
+        </div></td>
+        <td class="col-summary"><div class="sts-cell">
+          <div class="summary-text">{{ c.summary }}</div>
+          {{ release_tags(c) }}
+          {% if c.package or c.vulnerability_ids or c.type %}
+          <div class="summary-meta">
+            {% if c.type %}<span class="tag">{{ c.type }}</span>{% endif %}
+            {% if c.package %}<span class="tag mono">{{ c.package }}{% if c.package_version %} {{ c.package_version }}{% endif %}</span>{% endif %}
+            {% for v in c.vulnerability_ids %}<span class="tag tag-vuln mono">{{ v }}</span>{% endfor %}
+          </div>
+          {% endif %}
+        </div></td>
+        <td class="col-status"><div class="sts-cell"><span class="badge badge-{{ 'done' if c.closed else c.status_kind }}">{{ c.status or '—' }}</span></div></td>
+        <td class="col-priority col-nowrap"><div class="sts-cell">{{ c.priority or '—' }}</div></td>
+        <td class="col-assignee col-nowrap" title="{{ c.assignee }}"><div class="sts-cell">{{ c.assignee }}</div></td>
+        <td class="col-date mono"><div class="sts-cell">{{ c.created | date }}</div></td>
+        <td class="col-qg"><div class="sts-cell"></div></td>
+      </tr>
+      {% else %}
+      <tr class="sts-child sts-empty" data-parent="{{ i.key }}" hidden>
+        <td colspan="8"><div class="sts-cell">{{ t('Связанных задач STS нет') }}</div></td>
+      </tr>
+      {% endfor %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+  {% include "_table_footer.html" %}
+{% else %}
+  <p class="table-empty">{{ t('По запросу') }} <span class="mono">{{ version }}</span> {{ t('запросов на анализ защищённости не найдено.') }}</p>
+{% endif %}
+</section>
 {% endblock %}

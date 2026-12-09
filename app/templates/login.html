@@ -1,9 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Вход — QG SA{% endblock %}
+{% block title %}Вход — {{ app_name }}{% endblock %}
+{% block body_class %}auth{% endblock %}
 {% block content %}
-<div class="card centered">
-  <h1>Требуется вход</h1>
-  <p class="muted">Авторизуйтесь через корпоративный Keycloak, чтобы искать тикеты дистрибутивов.</p>
-  <a class="btn btn-primary" href="/login">Войти через Keycloak</a>
+<div class="auth-wrap">
+  <div class="auth-logo"><span class="auth-title">{{ app_name }}</span></div>
+  <section class="card auth-card">
+    <h1>Вход</h1>
+    <p class="muted">Используйте корпоративную учётную запись — вход через Keycloak.</p>
+    <a class="btn btn-primary btn-block" href="{{ base }}/login">Войти <span class="chev" aria-hidden="true">›</span></a>
+  </section>
 </div>
 {% endblock %}

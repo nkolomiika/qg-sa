@@ -1,6 +1,11 @@
 services:
   qg-sa:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+      secrets:
+        - sbt_login
+        - sbt_token
     image: qg-sa:latest
     container_name: qg-sa
     restart: unless-stopped
@@ -12,9 +17,20 @@ services:
       # порт внутри контейнера фиксируем, наружу мапится через ports
       APP_HOST: "0.0.0.0"
       APP_PORT: "8000"
+    volumes:
+      - accounts:/app/data
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://localhost:8000/healthz').status==200 else sys.exit(1)"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+
+secrets:
+  sbt_login:
+    environment: SBT_OSC_LOGIN
+  sbt_token:
+    environment: SBT_OSC_TOKEN
+
+volumes:
+  accounts:

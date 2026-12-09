@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_account_macros.html" import avatar, icon with context %}
+{% block title %}{{ t("Настройки профиля") }} — {{ app_name }}{% endblock %}
+{% macro csrf_input() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+{% macro heading(symbol, title) %}<h2 class="settings-heading"><span>{{ icon(symbol) }}</span>{{ t(title) }}</h2>{% endmacro %}
+{% block content %}
+<div class="page-head"><h1>{{ t("Настройки профиля") }}</h1></div>
+<div class="settings-layout{% if tab in ('profile', 'api') %} settings-pair{% endif %}">
+  <aside class="card settings-side">
+    <div class="settings-identity">{{ avatar() }}<div><strong>{{ user.name or user.email }}</strong><small>{{ user.email or '' }}</small></div></div>
+    <nav aria-label="{{ t('Настройки профиля') }}">
+      {% for id, label in [('profile','Профиль'),('api','API и автоматизация'),('customization','Кастомизация')] %}
+      <a href="{{ base }}/profile?tab={{ id }}" {% if tab == id %}aria-current="page"{% endif %}>{{ icon(id) }}{{ t(label) }}</a>
+      {% endfor %}
+    </nav>
+  </aside>
+  <div class="settings-panels">
+  {% if tab == 'profile' %}
+    <section class="card settings-panel avatar-panel">
+      {{ heading('profile','Фото профиля') }}
+      <form class="avatar-form" method="post" action="{{ base }}/profile/avatar" enctype="multipart/form-data">
+        {{ csrf_input() }}{{ avatar('avatar-lg') }}
+        <div class="avatar-controls">
+          <label class="btn btn-ghost file-picker"><span data-file-label>{{ t('Выбрать файл') }}</span><input type="file" name="avatar" required accept="image/png,image/jpeg,image/webp"></label>
+          <button type="submit" class="btn btn-primary">{{ t('Загрузить') }}</button>
+        </div>
+        <small>{{ t('PNG, JPEG или WebP до 10 МБ.') }}</small>
+      </form>
+    </section>
+  {% elif tab == 'customization' %}
+    {% for name, title, symbol, choices in [
+        ('theme','Тема','light',[('light','Светлая','light'),('dark','Тёмная','dark')]),
+        ('language','Язык интерфейса','language',[('ru','Русский','language'),('en','English','language')])] %}
+      <section class="card settings-panel">{{ heading(symbol,title) }}
+        <form class="setting-options" method="post" action="{{ base }}/profile/preferences">
+          {{ csrf_input() }}<input type="hidden" name="name" value="{{ name }}">
+          {% for value, label, glyph in choices %}
+          <button class="btn {{ 'btn-primary' if prefs[name] == value else 'btn-ghost' }}" name="value" value="{{ value }}" aria-pressed="{{ 'true' if prefs[name] == value else 'false' }}">{{ icon(glyph) }}{{ t(label) }}</button>
+          {% endfor %}
+        </form>
+      </section>
+    {% endfor %}
+  {% else %}
+    <section class="card settings-panel key-panel">
+      <div class="key-panel-head">
+        <h2>{{ t('Ключи API') }}</h2>
+        <div class="key-toolbar">
+          <button type="button" class="btn btn-primary" data-create-key>{{ icon('plus') }}<span>{{ t('Создать ключ') }}</span></button>
+          <a class="btn btn-ghost" href="{{ base }}/api/docs">Swagger UI</a>
+        </div>
+      </div>
+      {% if new_key %}
+      <div class="key-reveal">
+        <label for="new-key">{{ t('Скопируйте ключ сейчас. Он показывается один раз.') }}</label>
+        <div class="key-copy"><input class="input mono" id="new-key" value="{{ new_key }}" readonly>
+          <button class="btn btn-ghost" type="button" data-copy-key data-copied="{{ t('Скопировано') }}">{{ t('Скопировать') }}</button></div>
+      </div>
+      {% endif %}
+      <div class="api-key-list">
+        {% for key in api_keys %}
+        <div class="api-key-row">
+          <div class="api-key-info"><strong>{{ key.name or t('Ключ API') }}</strong>
+            <code>{{ key.prefix or 'qg_' }}…</code></div>
+          {% if key.created %}<time datetime="{{ key.created.replace(' ', 'T') }}Z">{{ key.created | date }}</time>{% endif %}
+          <form method="post" action="{{ base }}/profile/key/revoke">{{ csrf_input() }}
+            <input type="hidden" name="key_id" value="{{ key.id }}">
+            <button type="submit" class="btn btn-ghost key-revoke" aria-label="{{ t('Отозвать ключ') }}" title="{{ t('Отозвать ключ') }}">{{ icon('trash') }}</button>
+          </form>
+        </div>
+        {% else %}
+        <p class="api-key-empty">{{ t('Ключей API пока нет.') }}</p>
+        {% endfor %}
+      </div>
+      <dialog id="create-key-dialog" class="key-dialog" aria-labelledby="create-key-title">
+        <form method="post" action="{{ base }}/profile/key">{{ csrf_input() }}
+          <input type="hidden" name="creation_id" value="{{ creation_id }}">
+          <h2 id="create-key-title">{{ t('Создать ключ API') }}</h2>
+          <label for="key-name">{{ t('Название ключа') }}</label>
+          <input id="key-name" name="name" class="input" placeholder="{{ t('Например, CI pipeline') }}" maxlength="80" required autofocus>
+          <div class="dialog-actions"><button type="button" class="btn btn-ghost" data-dismiss>{{ t('Отмена') }}</button>
+            <button class="btn btn-primary">{{ t('Создать ключ') }}</button></div>
+        </form>
+      </dialog>
+    </section>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

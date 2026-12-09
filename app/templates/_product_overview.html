@@ -1,0 +1,39 @@
+<section id="products" class="product-overview" aria-labelledby="products-heading"{% if groups is undefined and not overview_error %} data-load-overview{% endif %}>
+  <h2 id="products-heading">{{ t('Последние тикеты QG SA') }}</h2>
+  {% if groups is defined %}
+    <div class="card card-table overview-table" data-paged-table>
+    {% if groups %}
+    <div class="table-scroll">
+      <table class="tickets">
+        <thead>
+          <tr><th scope="col">{{ t('Продукт') }}</th><th scope="col">{{ t('Пройдено QG SA') }}</th><th scope="col" class="col-qg">{{ t('Статус QG SA') }}</th></tr>
+        </thead>
+        <tbody>
+          {% for group in groups %}
+          <tr data-key="{{ group.id }}">
+            <td>
+              <div class="product-line"><a class="summary-text" href="{{ product_url(group) }}">{{ group.name }}</a>
+              {% if group.code %}
+              <span class="tag mono">{{ group.code }}</span>
+              {% endif %}</div>
+            </td>
+            <td class="mono">{{ group.passed }} {{ t('из') }} {{ group.total }}</td>
+            <td class="col-qg">{% if group.passed == group.total %}<span class="badge badge-done">{{ t('Пройден') }}</span>{% else %}<span class="badge badge-critical">{{ t('Не пройден') }}</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% elif not unassigned %}
+    <p class="table-empty">{{ t('Запросов на АЗ пока нет.') }}</p>
+    {% endif %}
+    {% include "_table_footer.html" %}
+    </div>
+    {% if unassigned %}<p class="muted">{{ t('Запросы АЗ, для которых не удалось определить продукт') }}: {{ unassigned }}.</p>{% endif %}
+  {% else %}
+    <div class="card card-table overview-placeholder">
+    <p data-overview-status role="status" class="muted">{{ t(overview_error or '') }}</p>
+    <a href="{{ base }}/?products=1#products" data-overview-link>{{ t('Повторить загрузку' if overview_error else 'Загрузить таблицу') }}</a>
+    </div>
+  {% endif %}
+</section>
